@@ -25,7 +25,13 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/PackageName.h"
 #include "WidgetBlueprint.h"
+// UserDefinedStruct.h moved from Engine/ to StructUtils/ in UE 5.8.
+#include "Misc/EngineVersionComparison.h"
+#if UE_VERSION_OLDER_THAN(5, 8, 0)
+#include "Engine/UserDefinedStruct.h"
+#else
 #include "StructUtils/UserDefinedStruct.h"
+#endif
 #include "Kismet2/StructureEditorUtils.h"
 #include "UObject/UnrealType.h"
 #include "UserDefinedStructure/UserDefinedStructEditorData.h"
@@ -264,12 +270,14 @@ namespace GraphXPortAssetDiffPrivate
                 continue;
             }
             FString Value;
-            for (FExpressionInputIterator It{ Expression }; It; ++It)
+            // GetInputsView() is identical on 5.4 and 5.8; FExpressionInputIterator is 5.8-only.
+            const TArrayView<FExpressionInput*> Inputs = Expression->GetInputsView();
+            for (int32 InputIndex = 0; InputIndex < Inputs.Num(); ++InputIndex)
             {
-                const FString Linked = DescribeInput(It.Input);
+                const FString Linked = DescribeInput(Inputs[InputIndex]);
                 if (!Linked.IsEmpty())
                 {
-                    Value += FString::Printf(TEXT("%s <- %s; "), *Expression->GetInputName(It.Index).ToString(), *Linked);
+                    Value += FString::Printf(TEXT("%s <- %s; "), *Expression->GetInputName(InputIndex).ToString(), *Linked);
                 }
             }
             Value += ChangedProperties(Expression, Material);
@@ -550,7 +558,13 @@ bool FGraphXPortAssetDiff::RenderThumbnail(UObject* Asset, bool bIsDiffRevision,
         }
         // A live parent may still be compiling in the background; the thumbnail would
         // then show the default material instead.
+        // 5.7 deprecated the ERHIFeatureLevel overload in favour of EShaderPlatform; on 5.4 only the
+        // feature-level form exists, and on 5.8 the old one is final and returns null.
+#if UE_VERSION_OLDER_THAN(5, 7, 0)
+        if (FMaterialResource* Resource = Material->GetMaterialResource(GMaxRHIFeatureLevel))
+#else
         if (FMaterialResource* Resource = Material->GetMaterialResource(GMaxRHIShaderPlatform))
+#endif
         {
             Resource->FinishCompilation();
         }

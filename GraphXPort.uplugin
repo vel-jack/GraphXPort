@@ -15,7 +15,7 @@
   "Installed": false,
   "EnabledByDefault": true,
   "Plugins": [
-    { "Name": "ToolsetRegistry", "Enabled": true },
+    { "Name": "ToolsetRegistry", "Enabled": true, "Optional": true },
     { "Name": "UnrealMCP", "Enabled": true }
   ],
   "Modules": [
